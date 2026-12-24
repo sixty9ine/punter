@@ -1,0 +1,302 @@
+/* ── Tokens ──────────────────────────────────────────────────── */
+:root {
+  --bg:          #0d1117;
+  --surface:     #161b22;
+  --surface-2:   #21262d;
+  --border:      #30363d;
+  --accent:      #3fb950;
+  --accent-dim:  #1a4a26;
+  --warn:        #d29922;
+  --err:         #f85149;
+  --text:        #e6edf3;
+  --text-muted:  #8b949e;
+  --code-bg:     #0d1117;
+  --radius:      8px;
+  --radius-lg:   12px;
+  font-size: 14px;
+}
+
+/* ── Reset ───────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+       background: var(--bg); color: var(--text); min-height: 100vh;
+       display: flex; flex-direction: column; }
+
+/* ── Header ──────────────────────────────────────────────────── */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.header-inner { display: flex; align-items: center; gap: 12px; }
+.logo         { font-size: 1.1rem; font-weight: 700; letter-spacing: -.3px; }
+.tagline      { color: var(--text-muted); font-size: 0.8rem; }
+
+/* ── Main layout ─────────────────────────────────────────────── */
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 400px 1fr;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ── Chat panel ──────────────────────────────────────────────── */
+#chat-panel {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+#messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-behavior: smooth;
+}
+
+.msg { display: flex; }
+.msg.user     { justify-content: flex-end; }
+.msg.assistant{ justify-content: flex-start; }
+
+.bubble {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  line-height: 1.5;
+  font-size: 0.88rem;
+}
+.msg.user .bubble {
+  background: var(--accent-dim);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  border-bottom-right-radius: 2px;
+}
+.msg.assistant .bubble {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-bottom-left-radius: 2px;
+}
+.msg.status .bubble {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  padding: 4px 0;
+}
+.msg.status .bubble::before { content: "⟳  "; }
+
+.input-area {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+textarea {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+  line-height: 1.4;
+}
+textarea:focus { border-color: var(--accent); }
+textarea::placeholder { color: var(--text-muted); }
+
+button#submit-btn {
+  align-self: flex-end;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: var(--radius);
+  padding: 8px 20px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+button#submit-btn:hover   { opacity: .88; }
+button#submit-btn:disabled{ opacity: .45; cursor: not-allowed; }
+
+/* ── Ticket panel ────────────────────────────────────────────── */
+#ticket-panel {
+  overflow-y: auto;
+  padding: 20px;
+  background: var(--bg);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 300px;
+  color: var(--text-muted);
+  gap: 12px;
+}
+.empty-icon { font-size: 3rem; }
+
+/* ── Ticket cards ────────────────────────────────────────────── */
+.tickets-wrap { display: flex; flex-direction: column; gap: 20px; }
+
+.warnings-box {
+  background: var(--surface-2);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  color: var(--warn);
+}
+
+.ticket-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.ticket-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  gap: 10px;
+}
+
+.booking-code {
+  font-family: "SF Mono", "Cascadia Code", monospace;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: .15em;
+  color: var(--accent);
+}
+
+.code-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  margin-bottom: 2px;
+}
+
+.total-odds-badge {
+  background: var(--accent-dim);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  border-radius: 20px;
+  padding: 3px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Legs table */
+.legs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.legs-table th {
+  text-align: left;
+  padding: 8px 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  border-bottom: 1px solid var(--border);
+}
+.legs-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  line-height: 1.4;
+}
+.legs-table tr:last-child td { border-bottom: none; }
+.legs-table .fixture-name    { font-weight: 600; }
+.legs-table .league-name     { font-size: 0.75rem; color: var(--text-muted); }
+.legs-table .pick-name       { color: var(--accent); font-weight: 600; }
+.legs-table .odds-val        { font-weight: 700; }
+.legs-table .reasoning       { color: var(--text-muted); font-size: 0.78rem; }
+
+/* Copy row button */
+.copy-row-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.copy-row-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Fallback block */
+.fallback-block {
+  margin: 12px 16px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+.fallback-block pre {
+  font-family: "SF Mono", "Cascadia Code", monospace;
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.copy-all-btn {
+  margin-top: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.copy-all-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.no-code-warning {
+  font-size: 0.78rem;
+  color: var(--warn);
+  padding: 8px 16px;
+}
+
+/* ── Responsive ──────────────────────────────────────────────── */
+@media (max-width: 800px) {
+  main {
+    grid-template-columns: 1fr;
+    grid-template-rows: 55vh 1fr;
+    overflow: visible;
+  }
+  #chat-panel   { border-right: none; border-bottom: 1px solid var(--border); }
+  #ticket-panel { overflow-y: visible; }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar       { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }

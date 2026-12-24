@@ -1,0 +1,512 @@
+:root {
+  --bg: #0f1419;
+  --panel: #161d24;
+  --border: #26313c;
+  --text: #e6edf3;
+  --muted: #8b98a5;
+  --accent: #3fb950;
+  --accent-dim: #1f3a27;
+  --danger: #f85149;
+  --track: #2d3843;
+  /* aliases used by the ticket styles below */
+  --surface: var(--panel);
+  --surface-2: #21262d;
+  --text-muted: var(--muted);
+  --err: var(--danger);
+  --warn: #d29922;
+  --code-bg: var(--bg);
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+header {
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.header-inner {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 24px;
+}
+
+.logo { font-weight: 700; font-size: 18px; }
+.tagline { color: var(--muted); font-size: 13px; }
+
+main {
+  display: grid;
+  grid-template-columns: minmax(320px, 520px) 1fr;
+  gap: 24px;
+  padding: 24px;
+}
+
+.controls, .preview-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.group {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px 16px;
+  margin: 0 0 14px;
+}
+
+legend {
+  padding: 0 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: 6px;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+
+.note[hidden] { display: none; }
+
+.scale-hint {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+/* ── Readouts ─────────────────────────────── */
+.odds-readout, .legs-readout {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+
+.dash { color: var(--muted); margin: 0 8px; }
+
+/* ── Dual-handle range (odds) ─────────────── */
+.dual-range {
+  position: relative;
+  height: 28px;
+  margin: 0 8px;
+}
+
+.dual-range .track,
+.dual-range .track-fill {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+}
+
+.dual-range .track {
+  left: 0;
+  right: 0;
+  background: var(--track);
+}
+
+.dual-range .track-fill {
+  background: var(--accent);
+}
+
+.dual-range input[type="range"] {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: 0;
+  height: 28px;
+  margin: 0;
+  background: none;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.dual-range input[type="range"]::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 28px;
+}
+
+.dual-range input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+  cursor: pointer;
+  margin-top: 5px;
+}
+
+.dual-range input[type="range"]::-moz-range-thumb {
+  pointer-events: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+  cursor: pointer;
+}
+
+.dual-range input[type="range"]::-moz-range-track {
+  background: transparent;
+}
+
+/* ── Single slider (legs) ─────────────────── */
+.single-range {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* ── Chips and toggles ────────────────────── */
+.chip-input input {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+}
+
+.chip-input input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chip .x {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.toggles .chip[aria-pressed="true"] {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+
+.toggles .chip.excluded[aria-pressed="true"] {
+  background: #3a1d1d;
+  border-color: var(--danger);
+}
+
+/* ── Actions ──────────────────────────────── */
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+button {
+  padding: 10px 18px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #0b1a0f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+  font-weight: 500;
+}
+
+/* ── Preview ──────────────────────────────── */
+.preview-panel h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+pre {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  font-size: 13px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 860px) {
+  main { grid-template-columns: 1fr; }
+}
+
+/* ── Ticket styles (copied from frontend/style.css) ─────────── */
+#ticket-panel {
+  overflow-y: auto;
+  padding: 20px;
+  background: var(--bg);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 300px;
+  color: var(--text-muted);
+  gap: 12px;
+}
+.empty-icon { font-size: 3rem; }
+
+/* ── Ticket cards ────────────────────────────────────────────── */
+.tickets-wrap { display: flex; flex-direction: column; gap: 20px; }
+
+.warnings-box {
+  background: var(--surface-2);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  color: var(--warn);
+}
+
+.ticket-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.ticket-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  gap: 10px;
+}
+
+.booking-code {
+  font-family: "SF Mono", "Cascadia Code", monospace;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: .15em;
+  color: var(--accent);
+}
+
+.code-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  margin-bottom: 2px;
+}
+
+.total-odds-badge {
+  background: var(--accent-dim);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  border-radius: 20px;
+  padding: 3px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Legs table */
+.legs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.legs-table th {
+  text-align: left;
+  padding: 8px 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  border-bottom: 1px solid var(--border);
+}
+.legs-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  line-height: 1.4;
+}
+.legs-table tr:last-child td { border-bottom: none; }
+.legs-table .fixture-name    { font-weight: 600; }
+.legs-table .league-name     { font-size: 0.75rem; color: var(--text-muted); }
+.legs-table .pick-name       { color: var(--accent); font-weight: 600; }
+.legs-table .odds-val        { font-weight: 700; }
+.legs-table .reasoning       { color: var(--text-muted); font-size: 0.78rem; }
+
+/* Copy row button */
+.copy-row-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.copy-row-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Fallback block */
+.fallback-block {
+  margin: 12px 16px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+.fallback-block pre {
+  font-family: "SF Mono", "Cascadia Code", monospace;
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.copy-all-btn {
+  margin-top: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.copy-all-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.no-code-warning {
+  font-size: 0.78rem;
+  color: var(--warn);
+  padding: 8px 16px;
+}
+
+/* ── Responsive ──────────────────────────────────────────────── */
+@media (max-width: 800px) {
+  main {
+    grid-template-columns: 1fr;
+    grid-template-rows: 55vh 1fr;
+    overflow: visible;
+  }
+  #chat-panel   { border-right: none; border-bottom: 1px solid var(--border); }
+  #ticket-panel { overflow-y: visible; }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar       { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── Status and payload (slider page) ─────── */
+.status {
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.status[hidden] { display: none; }
+
+.payload-details {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.payload-details summary { cursor: pointer; }
+.payload-details pre { margin-top: 8px; }
+
+.link-note { color: var(--accent); }
+
+/* ── League picker and timeframe ─────────── */
+.league-groups { display: flex; flex-direction: column; gap: 12px; }
+.league-group h3 { margin: 0 0 6px; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.league-group .chips { margin-top: 0; }
+.chip input[type="checkbox"], .chip input[type="radio"] { accent-color: var(--accent); margin: 0; }
+.chip.check, .chip.radio { cursor: pointer; }
+.chip.check:has(input:checked), .chip.radio:has(input:checked) { background: var(--accent-dim); border-color: var(--accent); }
+.radio-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── Why this pick (analysis panel) ─────────────────────────── */
+.leg-row--clickable { cursor: pointer; }
+.leg-row--clickable:hover td { background: rgba(255, 255, 255, 0.03); }
+.leg-row--open td { background: rgba(255, 255, 255, 0.05); }
+.why-hint { font-size: 0.72rem; color: var(--text-muted, #8a93a6); margin-left: 4px; }
+.analysis-row td { padding: 0 12px 12px; }
+.analysis-body { font-size: 0.82rem; }
+.analysis-head { display: flex; gap: 12px; align-items: center; margin: 4px 0 8px; }
+.analysis-table { width: 100%; border-collapse: collapse; }
+.analysis-table th, .analysis-table td { text-align: left; padding: 4px 6px; }
+.analysis-table .sample-matches td { padding: 0 6px 8px; }
+.match-list { list-style: none; margin: 0; padding: 0; }
+.match-list li { padding: 3px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.match-list li.hit .m-mark { color: #3fb950; }
+.match-list li.miss .m-mark { color: #f85149; }
+.m-date { color: var(--text-muted, #8a93a6); margin-right: 6px; }
+.goal-order { font-size: 0.72rem; color: var(--text-muted, #8a93a6); }
+.status-confirmed { color: #3fb950; font-weight: 600; }
+.status-single { color: #d29922; font-weight: 600; }
+.status-none { color: #f85149; font-weight: 600; }
+.low-conf { color: #d29922; font-size: 0.72rem; }
+.muted { color: var(--text-muted, #8a93a6); }
+.analysis-note { color: var(--text-muted, #8a93a6); font-size: 0.74rem; margin: 8px 0 0; }
+.analysis-error { color: #f85149; }
+
+/* ── Typed odds ─────────────────────────────────────────────── */
+.odds-input { width: 96px; font: inherit; text-align: center; padding: 4px 6px; }
+.odds-hint { color: var(--text-muted, #8a93a6); font-size: 0.74rem; margin: 6px 0 0; }
+
+/* ── Cup toggle ─────────────────────────────────────────────── */
+.cups-toggle { margin-top: 10px; display: inline-flex; }

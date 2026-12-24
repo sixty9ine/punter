@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Punter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <span class="logo">⚽ Punter</span>
+      <span class="tagline">SportyBet Accumulator Builder</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left: chat panel -->
+    <section id="chat-panel">
+      <div id="messages">
+        <div class="msg assistant">
+          <div class="bubble">
+            Describe your betting style and I'll build a ticket from today's SportyBet fixtures.<br><br>
+            <em>Example: "4-leg ticket, max 3 odds, prefer Double Chance and goal markets, avoid Man City"</em>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <textarea
+          id="pref-input"
+          placeholder="e.g. I want a 4-leg ticket, max 2-3 odds, avoid Napoli and Ajax, prefer Double Chance and goals…"
+          rows="3"
+          autofocus
+        ></textarea>
+        <button id="submit-btn">Build Ticket</button>
+      </div>
+    </section>
+
+    <!-- Right: ticket panel -->
+    <section id="ticket-panel">
+      <div id="ticket-output">
+        <div class="empty-state">
+          <div class="empty-icon">🎫</div>
+          <p>Your ticket will appear here</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

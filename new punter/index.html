@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Punter: Slider Builder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <span class="logo">⚽ Punter</span>
+      <span class="tagline">Slider builder (prototype)</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="controls">
+
+      <!-- Total odds: dual-handle, linear decimal scale -->
+      <fieldset class="group">
+        <legend>Total odds</legend>
+        <div class="odds-readout">
+          <input type="number" id="odds-min-num" class="odds-input" min="2" step="0.01" value="2.00" aria-label="Minimum total odds">
+          <span class="dash">–</span>
+          <input type="number" id="odds-max-num" class="odds-input" min="2" step="0.01" value="20.00" aria-label="Maximum total odds">
+        </div>
+        <p class="odds-hint">Use the sliders (2.00 – 100.00), or type any odds from 2.00 and press Enter. Typed values above 100 are allowed.</p>
+        <div class="dual-range" id="odds-range">
+          <div class="track"></div>
+          <div class="track-fill" id="odds-fill"></div>
+          <input type="range" id="odds-min" min="2" max="100" step="0.05" value="2">
+          <input type="range" id="odds-max" min="2" max="100" step="0.05" value="20">
+        </div>
+        <div class="scale-hint"><span>2.00</span><span>100.00 (slider limit)</span></div>
+      </fieldset>
+
+
+      <!-- Leagues to search -->
+      <fieldset class="group">
+        <legend>Select Preferred Leagues…</legend>
+        <div class="league-groups" id="league-groups"></div>
+        <label class="chip check cups-toggle">
+          <input type="checkbox" id="include-cups"> Include cup fixtures in this timeframe
+        </label>
+        <p class="note">Cups (FA Cup, EFL Cup, Copa del Rey, Coppa Italia, Coupe de France, DFB-Pokal, Europa and Conference League…) are added when SportyBet lists them. A cup tie is only analysed when both teams play in a covered league.</p>
+      </fieldset>
+
+      <!-- Timeframe -->
+      <fieldset class="group">
+        <legend>Timeframe</legend>
+        <div class="radio-row" id="timeframe">
+          <label class="chip radio"><input type="radio" name="timeframe" value="weekend"> Weekend (Fri–Sun)</label>
+          <label class="chip radio"><input type="radio" name="timeframe" value="week"> One week (Fri to next Fri)</label>
+          <label class="chip radio"><input type="radio" name="timeframe" value="more"> More than one week</label>
+        </div>
+        <p class="note" id="window-note"></p>
+      </fieldset>
+
+      <!-- Excluded teams: chips added from a text box -->
+      <fieldset class="group">
+        <legend>Excluded teams <span class="optional">optional</span></legend>
+        <div class="chip-input">
+          <input type="text" id="team-input" placeholder="Type a team and press Enter">
+        </div>
+        <div class="chips" id="team-chips"></div>
+      </fieldset>
+
+      <!-- Preferred markets -->
+      <fieldset class="group">
+        <legend>Preferred markets <span class="optional">optional · empty = all markets</span></legend>
+        <div class="chips toggles" id="preferred-markets"></div>
+      </fieldset>
+
+      <!-- Markets to exclude -->
+      <fieldset class="group">
+        <legend>Markets to exclude <span class="optional">optional</span></legend>
+        <div class="chips toggles" id="excluded-markets"></div>
+        <p class="note" id="overlap-note" hidden></p>
+      </fieldset>
+
+      <div class="actions">
+        <button id="reset-btn" class="secondary">Reset</button>
+        <button id="refresh-odds-btn" class="secondary" title="Clear the cached SportyBet odds. The next Build fetches fresh prices.">Refresh odds</button>
+        <button id="build-btn">Build Ticket</button>
+      </div>
+    </section>
+
+    <section class="preview-panel">
+      <div id="status" class="status" hidden></div>
+      <div id="ticket-output">
+        <div class="empty-state">
+          <div class="empty-icon">🎫</div>
+          <p>Your ticket will appear here</p>
+        </div>
+      </div>
+      <details class="payload-details">
+        <summary>Payload sent to the backend</summary>
+        <pre id="payload"></pre>
+      </details>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
