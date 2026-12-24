@@ -323,10 +323,10 @@ async function handleBuild() {
   buildBtn.disabled = true;
   resetBtn.disabled = true;
   statusEl.hidden = true;
-  showProgressModal('starting', 'Starting…');
   ticketOut.innerHTML = '';
 
   try {
+    showProgressModal('starting', 'Starting…');
     const res = await fetch('api/curate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -398,6 +398,10 @@ function handleEvent({ status, message, result }) {
 
 function showProgressModal(stage, message) {
   const info = STAGE_PROGRESS[stage] || STAGE_PROGRESS.starting;
+  if (!progressModal || !progressTitle || !progressMsg || !progressBar) {
+    setStatus(message || info.title);
+    return;
+  }
   progressTitle.textContent = info.title;
   progressMsg.textContent = message || 'Please wait…';
   progressBar.style.width = `${info.pct}%`;
@@ -405,7 +409,7 @@ function showProgressModal(stage, message) {
 }
 
 function hideProgressModal() {
-  progressModal.hidden = true;
+  if (progressModal) progressModal.hidden = true;
 }
 
 function setStatus(text) {
