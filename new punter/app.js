@@ -610,6 +610,25 @@ renderLeagues();
 renderTimeframe();
 renderPayload();
 
+// ── Theme toggle (synced with footballbettingoddstoday.com via oddbanker_theme) ─
+const themeToggleBtn = document.getElementById('theme-toggle');
+if (themeToggleBtn) {
+  const applyThemeLabel = () => {
+    const isDark = document.documentElement.classList.contains('dark');
+    const label = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+    themeToggleBtn.setAttribute('aria-label', label);
+    themeToggleBtn.setAttribute('title', label);
+  };
+  applyThemeLabel();
+  themeToggleBtn.addEventListener('click', () => {
+    const isDark = document.documentElement.classList.toggle('dark');
+    try {
+      localStorage.setItem('oddbanker_theme', isDark ? 'dark' : 'light');
+    } catch {}
+    applyThemeLabel();
+  });
+}
+
 // ── Refresh odds (clears the server's cached SportyBet prices) ──
 refreshOddsBtn.addEventListener('click', async () => {
   refreshOddsBtn.disabled = true;

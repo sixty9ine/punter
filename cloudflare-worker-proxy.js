@@ -21,7 +21,7 @@ export async function maybeProxyBookBet(request, env) {
     return Response.redirect(url.toString(), 301);
   }
 
-  const origin = (env.PUNTER_ORIGIN || 'https://REPLACE-WITH-YOUR-BACKEND.example.com').replace(/\/$/, '');
+  const origin = (env?.PUNTER_ORIGIN || 'https://punter-origin.footballbettingoddstoday.com').replace(/\/$/, '');
   const targetUrl = `${origin}${url.pathname}${url.search}`;
 
   const headers = new Headers(request.headers);
