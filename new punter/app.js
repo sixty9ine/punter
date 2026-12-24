@@ -67,7 +67,6 @@ const teamChips     = document.getElementById('team-chips');
 const preferredBox  = document.getElementById('preferred-markets');
 const excludedBox   = document.getElementById('excluded-markets');
 const overlapNote   = document.getElementById('overlap-note');
-const payloadEl     = document.getElementById('payload');
 const buildBtn      = document.getElementById('build-btn');
 const resetBtn      = document.getElementById('reset-btn');
 const refreshOddsBtn = document.getElementById('refresh-odds-btn');
@@ -75,6 +74,20 @@ const leagueGroups  = document.getElementById('league-groups');
 const windowNote    = document.getElementById('window-note');
 const statusEl      = document.getElementById('status');
 const ticketOut     = document.getElementById('ticket-output');
+const progressModal = document.getElementById('progress-modal');
+const progressTitle = document.getElementById('progress-title');
+const progressMsg   = document.getElementById('progress-message');
+const progressBar   = document.getElementById('progress-bar');
+
+const STAGE_PROGRESS = {
+  starting:  { title: 'Loading Fixtures & Analyzing Statistics', pct: 8 },
+  parsed:    { title: 'Preparing Your Request', pct: 16 },
+  scraping:  { title: 'Loading Fixtures', pct: 35 },
+  analyzing: { title: 'Analyzing Statistics', pct: 62 },
+  building:  { title: 'Building Ticket', pct: 82 },
+  booking:   { title: 'Generating Booking Code', pct: 94 },
+  done:      { title: 'Ticket Ready', pct: 100 },
+};
 
 // ── Odds slider ─────────────────────────────────────────────────
 function round2(n) {
@@ -119,7 +132,6 @@ function onOddsInput(which) {
   oddsMinInput.value = state.minOdds;
   oddsMaxInput.value = state.maxOdds;
   renderOdds();
-  renderPayload();
 }
 
 oddsMinInput.addEventListener('input', () => onOddsInput('min'));
@@ -135,7 +147,6 @@ teamInput.addEventListener('keydown', (e) => {
   const exists = state.excludedTeams.some(t => t.toLowerCase() === name.toLowerCase());
   if (!exists) state.excludedTeams.push(name);
   renderTeams();
-  renderPayload();
 });
 
 function renderTeams() {
@@ -148,7 +159,6 @@ function renderTeams() {
     chip.addEventListener('click', () => {
       state.excludedTeams.splice(idx, 1);
       renderTeams();
-      renderPayload();
     });
     teamChips.appendChild(chip);
   });
@@ -168,7 +178,6 @@ function togglePreferred(key) {
   if (i >= 0) state.preferredMarkets.splice(i, 1);
   else state.preferredMarkets.push(key);
   renderMarkets();
-  renderPayload();
 }
 
 function toggleExcluded(key) {
@@ -184,7 +193,6 @@ function toggleExcluded(key) {
     }
   }
   renderMarkets();
-  renderPayload();
 }
 
 function labelFor(key) {
@@ -243,7 +251,6 @@ function renderLeagues() {
       input.checked = state.leagues.has(key);
       input.addEventListener('change', () => {
         if (input.checked) state.leagues.add(key); else state.leagues.delete(key);
-        renderPayload();
       });
       chip.appendChild(input);
       chip.appendChild(document.createTextNode(' ' + label));
@@ -255,14 +262,12 @@ function renderLeagues() {
 
 document.getElementById('include-cups').addEventListener('change', (e) => {
   state.includeCups = e.target.checked;
-  renderPayload();
 });
 
 document.querySelectorAll('#timeframe input[name="timeframe"]').forEach(input => {
   input.addEventListener('change', () => {
     state.timeframe = input.value;
     renderWindowNote();
-    renderPayload();
   });
 });
 
@@ -310,19 +315,15 @@ function buildPayload() {
   };
 }
 
-function renderPayload() {
-  payloadEl.textContent = JSON.stringify(buildPayload(), null, 2);
-}
-
 // ── Actions ─────────────────────────────────────────────────────
 buildBtn.addEventListener('click', handleBuild);
 
 // Posts the slider payload to /api/curate and reads the SSE stream.
 async function handleBuild() {
-  renderPayload();
   buildBtn.disabled = true;
   resetBtn.disabled = true;
-  setStatus('Starting…');
+  statusEl.hidden = true;
+  showProgressModal('starting', 'Starting…');
   ticketOut.innerHTML = '';
 
   try {
@@ -364,8 +365,10 @@ async function handleBuild() {
       }
     }
   } catch (err) {
+    hideProgressModal();
     setStatus(`✗ ${err.message}`);
   } finally {
+    hideProgressModal();
     buildBtn.disabled = false;
     resetBtn.disabled = false;
   }
@@ -378,16 +381,31 @@ function handleEvent({ status, message, result }) {
     case 'analyzing':
     case 'building':
     case 'booking':
-      setStatus(message);
+      showProgressModal(status, message);
       break;
     case 'done':
+      showProgressModal('done', 'Done!');
+      hideProgressModal();
       setStatus('✓ Done');
       renderResult(result);
       break;
     case 'error':
+      hideProgressModal();
       setStatus(`✗ ${message}`);
       break;
   }
+}
+
+function showProgressModal(stage, message) {
+  const info = STAGE_PROGRESS[stage] || STAGE_PROGRESS.starting;
+  progressTitle.textContent = info.title;
+  progressMsg.textContent = message || 'Please wait…';
+  progressBar.style.width = `${info.pct}%`;
+  progressModal.hidden = false;
+}
+
+function hideProgressModal() {
+  progressModal.hidden = true;
 }
 
 function setStatus(text) {
@@ -413,7 +431,6 @@ resetBtn.addEventListener('click', () => {
   renderOdds();
   renderTeams();
   renderMarkets();
-  renderPayload();
 });
 
 // ── Helpers ─────────────────────────────────────────────────────
@@ -608,7 +625,6 @@ renderTeams();
 renderMarkets();
 renderLeagues();
 renderTimeframe();
-renderPayload();
 
 // ── Theme toggle (synced with footballbettingoddstoday.com via oddbanker_theme) ─
 const themeToggleBtn = document.getElementById('theme-toggle');
@@ -665,7 +681,6 @@ function onOddsTyped() {
   state.minOdds = round2(min);
   state.maxOdds = round2(max);
   renderOdds();
-  renderPayload();
 }
 
 oddsMinNum.addEventListener('change', onOddsTyped);

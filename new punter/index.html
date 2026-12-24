@@ -56,12 +56,6 @@
 
     <main>
       <div class="page-top">
-        <a href="/" class="back-btn">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M17 10a.75.75 0 01-.75.75H5.612l4.158 3.96a.75.75 0 11-1.04 1.08l-5.5-5.25a.75.75 0 010-1.08l5.5-5.25a.75.75 0 111.04 1.08L5.612 9.25H16.25A.75.75 0 0117 10z" clip-rule="evenodd" />
-          </svg>
-          Back to Today
-        </a>
         <div class="page-heading">
           <h1>Book a Bet</h1>
           <p>Build a custom SportyBet accumulator ticket from live odds and historical form.</p>
@@ -145,12 +139,21 @@
             <p>Your ticket will appear here</p>
           </div>
         </div>
-        <details class="payload-details">
-          <summary>Payload sent to the backend</summary>
-          <pre id="payload"></pre>
-        </details>
       </section>
     </main>
+  </div>
+
+  <div id="progress-modal" class="progress-modal" role="dialog" aria-modal="true" aria-labelledby="progress-title" aria-live="polite" hidden>
+    <div class="progress-backdrop"></div>
+    <div class="progress-card">
+      <div class="progress-spinner" aria-hidden="true"></div>
+      <h2 id="progress-title" class="progress-title">Loading Fixtures &amp; Analyzing Statistics</h2>
+      <p id="progress-message" class="progress-message">Starting…</p>
+      <div class="progress-track" aria-hidden="true">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+      <p class="progress-hint">Working in the background — please be patient.</p>
+    </div>
   </div>
 
   <script src="app.js"></script>
