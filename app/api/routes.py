@@ -13,7 +13,7 @@ from app.algorithm.ticket_builder import build_tickets
 from app.scraper.stats_scraper import StatsScraper
 from app.algorithm.league_filter import ALL_LEAGUE_KEYS, apply_league_filter, apply_time_window, timeframe_window
 from app.coupon.booking_code import get_booking_code, format_fallback
-from app.history import log_tickets
+from app.history import log_tickets, recent_codes
 from app.cache import FeedCache
 from app import analysis_store
 from app.algorithm.probability import market_breakdown
@@ -231,6 +231,14 @@ async def cached_fixtures():
         "fixture_count": len(fixtures),
         "age_seconds": int(_feed_cache.age_seconds() or 0),
     })
+
+
+@router.get("/api/codes")
+async def get_recent_codes(limit: int = 10):
+    """Return the most recent generated SportyBet booking codes for the homepage."""
+    safe_limit = max(1, min(50, limit))
+    codes = recent_codes(limit=safe_limit)
+    return JSONResponse({"codes": codes, "count": len(codes)})
 
 
 @router.get("/api/health")

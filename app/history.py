@@ -32,6 +32,8 @@ def _ticket_record(
         "generated_at": generated_at.isoformat(),
         "booking_code": ticket.booking_code,
         "total_odds": ticket.total_odds,
+        "avg_leg_odds": ticket.avg_leg_odds,
+        "risk_style": ticket.risk_style,
         "leg_count": len(ticket.legs),
         "fixture_count": fixture_count,
         "preferences": prefs.model_dump(mode="json"),
@@ -80,3 +82,51 @@ def log_tickets(
     except Exception:
         logger.exception("Could not write ticket history to %s", target)
         return 0
+
+
+def recent_codes(limit: int = 10, path: Optional[Path] = None) -> list[dict]:
+    """Return the most recent generated tickets that have a booking_code, newest first."""
+    target = path or HISTORY_PATH
+    if not target.exists():
+        return []
+    items: list[dict] = []
+    try:
+        lines = target.read_text(encoding="utf-8").splitlines()
+    except Exception:
+        logger.exception("Could not read ticket history from %s", target)
+        return []
+    for line in reversed(lines):
+        if not line.strip():
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        code = rec.get("booking_code")
+        if not code:
+            continue
+        items.append({
+            "ticket_id": rec.get("ticket_id"),
+            "booking_code": code,
+            "generated_at": rec.get("generated_at"),
+            "total_odds": rec.get("total_odds"),
+            "avg_leg_odds": rec.get("avg_leg_odds"),
+            "risk_style": rec.get("risk_style") or (rec.get("preferences") or {}).get("risk_style"),
+            "leg_count": rec.get("leg_count", len(rec.get("legs") or [])),
+            "result": rec.get("result"),
+            "legs": [
+                {
+                    "home_team": l.get("home_team"),
+                    "away_team": l.get("away_team"),
+                    "league": l.get("league"),
+                    "kick_off_utc": l.get("kick_off_utc"),
+                    "market_type": l.get("market_type"),
+                    "selection": l.get("selection"),
+                    "odds": l.get("odds"),
+                }
+                for l in (rec.get("legs") or [])
+            ],
+        })
+        if len(items) >= limit:
+            break
+    return items
