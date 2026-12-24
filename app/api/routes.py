@@ -167,6 +167,7 @@ async def curate(body: CurateRequest):
                 scrape_timestamp=datetime.now(tz=timezone.utc),
                 warnings=warnings,
                 fixture_count=len(fixtures),
+                fixtures=fixtures,
             )
             yield _sse("done", result=response.model_dump(mode="json"))
 
@@ -215,6 +216,20 @@ async def leg_analysis(analysis_id: str):
         "fixture": fixture,
         "selection": selection,
         "breakdown": breakdown,  # None when the stats model doesn't cover this market
+    })
+
+
+@router.get("/api/fixtures")
+async def cached_fixtures():
+    """Return fixtures currently held in the in-memory feed cache (no new scrape)."""
+    cached = getattr(_feed_cache, "_value", None)
+    if not cached:
+        return JSONResponse({"fixtures": [], "fixture_count": 0, "age_seconds": None})
+    fixtures, _ = cached
+    return JSONResponse({
+        "fixtures": [f.model_dump(mode="json") for f in fixtures],
+        "fixture_count": len(fixtures),
+        "age_seconds": int(_feed_cache.age_seconds() or 0),
     })
 
 

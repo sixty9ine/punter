@@ -32,13 +32,40 @@ MARKET_TYPE_MAP: dict[str, str] = {
     "goals o/u": "over_under_goals",
     "goal": "over_under_goals",
     "goals": "over_under_goals",
-    # BTTS
+    # Both Teams To Score
     "both teams to score": "btts",
     "btts": "btts",
     "gg/ng": "btts",
     "goal/goal": "btts",
     "both teams score": "btts",
     "gg": "btts",
+    # Draw No Bet
+    "draw no bet": "draw_no_bet",
+    "dnb": "draw_no_bet",
+    # Odd / Even
+    "odd/even": "odd_even",
+    "o/e": "odd_even",
+    "total goals odd/even": "odd_even",
+    "goals odd/even": "odd_even",
+    # Half-Time Result (HT 1X2)
+    "1st half - 1x2": "ht_result",
+    "1st half 1x2": "ht_result",
+    "half time result": "ht_result",
+    "half-time result": "ht_result",
+    "ht 1x2": "ht_result",
+    "1st half result": "ht_result",
+    "1st half - result": "ht_result",
+    # Handicap
+    "handicap": "handicap",
+    "hcp": "handicap",
+    "european handicap": "handicap",
+    "asian handicap": "handicap",
+    "3-way handicap": "handicap",
+    # Both Halves Under 1.5
+    "both halves under 1.5": "both_halves_u15",
+    "bh u1.5": "both_halves_u15",
+    "1st and 2nd half under 1.5": "both_halves_u15",
+    "total goals under 1.5 in both halves": "both_halves_u15",
     # 3 in a row (goal sequence market)
     "3 in a row": "three_in_a_row",
     "three in a row": "three_in_a_row",
@@ -84,6 +111,28 @@ _SELECTION_DISPLAY: dict[str, dict[str, str]] = {
         "gg": "BTTS Yes",
         "no": "BTTS No",
         "ng": "BTTS No",
+    },
+    "draw_no_bet": {
+        "1": "Home (DNB)",
+        "home": "Home (DNB)",
+        "2": "Away (DNB)",
+        "away": "Away (DNB)",
+    },
+    "odd_even": {
+        "odd": "Odd",
+        "even": "Even",
+    },
+    "ht_result": {
+        "1": "HT Home",
+        "home": "HT Home",
+        "x": "HT Draw",
+        "draw": "HT Draw",
+        "2": "HT Away",
+        "away": "HT Away",
+    },
+    "both_halves_u15": {
+        "yes": "Yes",
+        "no": "No",
     },
 }
 

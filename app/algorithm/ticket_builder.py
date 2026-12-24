@@ -55,30 +55,39 @@ def build_tickets(
         return [], ["No eligible fixtures after applying your preferences."]
 
     tickets: list[Ticket] = []
+    seen_sigs: set[tuple[str, ...]] = set()
+    used_events: set[str] = set()
+    target_coupons = max(1, min(10, prefs.max_coupons or 5))
 
-    # First ticket from all eligible fixtures
-    t1, relaxed = _build_one(eligible, scored, prefs, prefs.max_total_odds)
-    if relaxed:
-        warnings.append(
-            f"Relaxed max odds to {prefs.max_total_odds + 0.5:.1f} to find a valid combination."
+    # First pass: try disjoint fixtures for maximum variety across coupons.
+    for coupon_idx in range(target_coupons):
+        remaining = [f for f in eligible if f.event_id not in used_events]
+        pool = remaining if len(remaining) >= max(1, prefs.min_legs) else eligible
+        t, relaxed = _build_one(
+            pool,
+            scored,
+            prefs,
+            prefs.max_total_odds,
+            offset=coupon_idx,
         )
-    if t1:
-        tickets.append(t1)
-
-    # Second ticket from the fixtures the first one didn't use
-    if t1:
-        used = {leg.fixture.event_id for leg in t1.legs}
-        remaining = [f for f in eligible if f.event_id not in used]
-        if remaining:
-            t2, _ = _build_one(remaining, scored, prefs, prefs.max_total_odds)
-            if t2:
-                tickets.append(t2)
+        if not t:
+            continue
+        sig = tuple(sorted(f"{leg.fixture.event_id}:{leg.selection.market_type}:{leg.selection.selection_name}" for leg in t.legs))
+        if sig in seen_sigs:
+            continue
+        seen_sigs.add(sig)
+        if coupon_idx == 0 and relaxed:
+            warnings.append(
+                f"Relaxed max odds to {prefs.max_total_odds + 0.5:.1f} to find a valid combination."
+            )
+        tickets.append(t)
+        used_events.update(leg.fixture.event_id for leg in t.legs)
 
     if not tickets:
         return [], [
             f"Could not build a ticket between {prefs.min_total_odds:.2f} and "
             f"{prefs.max_total_odds:.2f} odds with the prices available. "
-            "Try a higher ceiling, a lower minimum, or more leagues."
+            "Try a higher ceiling, a lower minimum, a looser Risk Style, or more leagues."
         ]
 
     return tickets, warnings
@@ -89,41 +98,52 @@ def _build_one(
     scored: dict[str, list[tuple[Fixture, MarketSelection, float]]],
     prefs: UserPreferences,
     max_odds: float,
+    offset: int = 0,
 ) -> tuple[Ticket | None, bool]:
     relaxed = False
+    min_legs = max(1, prefs.min_legs or MIN_LEGS)
+    max_legs = max(min_legs, prefs.max_legs or 10)
     strict: list[tuple[list[tuple[Fixture, MarketSelection, float]], float]] = []
     loose: list[tuple[list[tuple[Fixture, MarketSelection, float]], float]] = []
 
     for attempt_max in [max_odds, max_odds + 0.5]:
-        # Best-scoring fixtures first
+        # Best-scoring fixtures first; rotate slightly on later coupons for diversity
         ordered = sorted(
             fixtures,
             key=lambda f: scored[f.event_id][0][2] if f.event_id in scored else -math.inf,
             reverse=True,
         )
+        if offset > 0 and len(ordered) > 1:
+            shift = offset % len(ordered)
+            ordered = ordered[shift:] + ordered[:shift]
 
         target_odds = max(prefs.min_total_odds, TARGET_FRACTION * attempt_max)
         legs: list[tuple[Fixture, MarketSelection, float]] = []
         running_odds = 1.0
 
         for fixture in ordered:
-            if running_odds >= target_odds:
+            if len(legs) >= max_legs:
                 break
-            for fix, sel, sc in scored.get(fixture.event_id, []):
+            if running_odds >= target_odds and len(legs) >= min_legs:
+                break
+            options = scored.get(fixture.event_id, [])
+            if offset > 0 and len(options) > 1:
+                pick_shift = offset % len(options)
+                options = options[pick_shift:] + options[:pick_shift]
+            for fix, sel, sc in options:
                 projected = running_odds * sel.odds
                 if projected <= attempt_max:
                     legs.append((fix, sel, sc))
                     running_odds = projected
                     break
 
-        valid = len(legs) >= MIN_LEGS and prefs.min_total_odds <= running_odds <= attempt_max
+        valid = min_legs <= len(legs) <= max_legs and prefs.min_total_odds <= running_odds <= attempt_max
         if valid:
             (loose if attempt_max > max_odds else strict).append((legs, running_odds))
         if any(r >= target_odds for _, r in strict):
             break
 
-    # A ticket inside the ceiling always beats a relaxed one. The relaxed pass is only used
-    # when nothing fits inside the ceiling.
+    # A ticket inside the ceiling always beats a relaxed one.
     pool = strict or loose
     if not pool:
         return None, relaxed
@@ -140,7 +160,13 @@ def _build_one(
     ]
 
     total = round(math.prod(leg.selection.odds for leg in ticket_legs), 2)
-    return Ticket(legs=ticket_legs, total_odds=total), relaxed
+    avg_leg = round(total ** (1.0 / len(ticket_legs)), 2) if ticket_legs else 0.0
+    return Ticket(
+        legs=ticket_legs,
+        total_odds=total,
+        avg_leg_odds=avg_leg,
+        risk_style=prefs.risk_style,
+    ), relaxed
 
 
 def _reason(fixture: Fixture, sel: MarketSelection, prefs: UserPreferences) -> str:

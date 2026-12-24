@@ -39,15 +39,28 @@ class LeagueRule:
 RULES: tuple[LeagueRule, ...] = (
     LeagueRule("uefa_cl", "UEFA Champions League", "core", must=("champions league",),
                never=("afc", "caf", "concacaf", "conmebol", "women", "u19", "u21", "youth"), comp_id=60),
+    LeagueRule("uefa_el", "UEFA Europa League", "core", must=("europa league",),
+               never=("women", "u19", "u21", "youth"), comp_id=None),
+    LeagueRule("uefa_ecl", "UEFA Conference League", "core", must=("conference league",),
+               never=("women", "u19", "u21", "youth"), comp_id=None),
     LeagueRule("epl", "England Premier League", "core", must=("premier league",),
                any_of=("england",), never=("2", "3", "russia"), comp_id=65),
+    LeagueRule("championship", "England Championship", "core", must=("championship",),
+               any_of=("england",), never=("women", "scotland", "scottish", "u19", "u21", "u23"), comp_id=None),
     LeagueRule("la_liga", "Spain La Liga", "core", must=(), any_of=("la liga", "laliga"),
                never=("2", "segunda", "hypermotion"), comp_id=75),
+    LeagueRule("la_liga_2", "Spain La Liga 2", "core", must=(), any_of=("laliga 2", "la liga 2", "segunda division", "hypermotion"),
+               any_of_country=("spain", "espana"), never=("women", "b"), comp_id=None),
     LeagueRule("serie_a", "Italy Serie A", "core", must=("serie a",), any_of=("italy", "italia"),
                never=("2", "b"), comp_id=77),
+    LeagueRule("serie_b", "Italy Serie B", "core", must=("serie b",), any_of=("italy", "italia"),
+               never=("women",), comp_id=None),
     LeagueRule("bundesliga", "Germany Bundesliga", "core", must=("bundesliga",), any_of=("germany", "deutschland"),
                never=("2", "3", "austria", "zweite"), comp_id=67),
+    LeagueRule("bundesliga_2", "Germany 2. Bundesliga", "core", must=("bundesliga",), any_of=("germany", "deutschland"),
+               never=("austria", "women", "3"), comp_id=None),
     LeagueRule("ligue_1", "France Ligue 1", "core", must=("ligue 1",), any_of=("france",), never=("2", "3",), comp_id=68),
+    LeagueRule("ligue_2", "France Ligue 2", "core", must=("ligue 2",), any_of=("france",), never=("women",), comp_id=None),
     LeagueRule("eredivisie", "Netherlands Eredivisie", "core", must=("eredivisie",), comp_id=64),
     LeagueRule("liga_portugal", "Portugal Liga Portugal", "core", must=(), any_of=("liga portugal", "primeira liga"),
                never=("2", "3", "4", "segunda", "terceira"), comp_id=79),
@@ -56,6 +69,16 @@ RULES: tuple[LeagueRule, ...] = (
     LeagueRule("saudi", "Saudi Pro League", "core", must=(), any_of=("saudi pro league", "saudi professional league"),
                never=("2", "women"), comp_id=None),
     LeagueRule("super_lig", "Turkey Super Lig", "core", must=(), any_of=("super lig",), never=("2", "3",), comp_id=1136),
+    LeagueRule("belgian_pro", "Belgium Pro League", "core", must=(), any_of=("pro league", "jupiler pro league"),
+               any_of_country=("belgium", "belgian"), never=("2", "women"), comp_id=None),
+    LeagueRule("npfl", "Nigeria NPFL", "core", must=(), any_of=("npfl", "nigeria premier", "nigeria professional"),
+               any_of_country=("nigeria",), never=("women",), comp_id=None),
+    LeagueRule("v_league", "Vietnam V-League 1", "core", must=(), any_of=("v-league", "v.league", "v league"),
+               any_of_country=("vietnam",), never=("2", "women"), comp_id=None),
+    LeagueRule("azadegan", "Iran Azadegan League", "core", must=(), any_of=("azadegan",),
+               never=("women",), comp_id=None),
+    LeagueRule("thai_l1", "Thailand Thai League 1", "core", must=(), any_of=("thai league",),
+               any_of_country=("thailand",), never=("2", "3", "women"), comp_id=None),
     # Extras: top-4 check only
     LeagueRule("others", "Croatia HNL", "extra", must=(), any_of=("hnl", "prva liga", "croatia"),
                never=("2", "cup")),
@@ -156,14 +179,16 @@ def _in_set(team: str, names: set[str]) -> bool:
     return any(t == n or (n and (n in t or t in n)) for n in names)
 
 
-# ── League groups for the slider picker ───────────────────────────
+# ── League groups for the picker dropdown ─────────────────────────
 LEAGUE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("Top European leagues", ("uefa_cl", "epl", "la_liga", "serie_a", "bundesliga",
-                              "ligue_1", "eredivisie", "liga_portugal", "scottish", "super_lig")),
-    ("Saudi Pro League", ("saudi",)),
-    ("Others+", ("others",)),
+    ("European Competitions", ("uefa_cl", "uefa_el", "uefa_ecl")),
+    ("Top European Leagues", ("epl", "la_liga", "serie_a", "bundesliga", "ligue_1",
+                              "eredivisie", "liga_portugal", "scottish", "super_lig", "belgian_pro")),
+    ("Second Tiers", ("championship", "la_liga_2", "serie_b", "bundesliga_2", "ligue_2")),
+    ("International & Rest of World", ("saudi", "npfl", "v_league", "azadegan", "thai_l1")),
+    ("Others+ (top-4 only)", ("others",)),
 )
-DEFAULT_LEAGUES = tuple(k for g, keys in LEAGUE_GROUPS[:2] for k in keys)
+DEFAULT_LEAGUES = tuple(k for g, keys in LEAGUE_GROUPS[:2] for k in keys) + ("saudi",)
 ALL_LEAGUE_KEYS = frozenset(k for _, keys in LEAGUE_GROUPS for k in keys)
 
 

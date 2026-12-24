@@ -1,12 +1,20 @@
 from __future__ import annotations
+import re
 from typing import Optional
 from app.models import MatchResult
 from app.algorithm.names import normalise
 
 
 MIN_H2H_SAMPLE = 5   # fewer H2H meetings than this can't qualify a market on its own
-QUALIFY = 0.80       # CLAUDE.md gate: H2H >= 80%, or both team forms >= 80%
-VETO = 0.60          # reject a pick if any available sample is below this
+QUALIFY = 0.80       # default CLAUDE.md gate: H2H >= 80%, or both team forms >= 80%
+VETO = 0.60          # default reject threshold if any available sample is below this
+
+# Risk profile thresholds (used by scorer & ticket_builder).
+RISK_PROFILES: dict[str, dict[str, float]] = {
+    "safe":       {"qualify": 0.80, "veto": 0.60, "odds_weight": 0.0, "rate_weight": 20.0},
+    "balanced":   {"qualify": 0.70, "veto": 0.45, "odds_weight": 2.0, "rate_weight": 18.0},
+    "aggressive": {"qualify": 0.50, "veto": 0.25, "odds_weight": 6.5, "rate_weight": 12.0},
+}
 
 MARKETS = [
     "result_home_win", "result_draw", "result_away_win",
@@ -14,12 +22,19 @@ MARKETS = [
     "over_0.5", "over_1.5", "over_2.5", "over_3.5", "over_4.5",
     "under_0.5", "under_1.5", "under_2.5", "under_3.5", "under_4.5",
     "btts_yes", "btts_no",
+    "dnb_home", "dnb_away",
+    "odd_even_odd", "odd_even_even",
+    "ht_home_win", "ht_draw", "ht_away_win",
+    "hcp_home_p1", "hcp_away_p1", "hcp_home_m1", "hcp_away_m1",
+    "hcp_home_p2", "hcp_away_p2", "hcp_home_m2", "hcp_away_m2",
     "home_over_0.5", "home_over_1.5",
     "away_over_0.5", "away_over_1.5",
     "three_in_a_row_yes", "three_in_a_row_no",
     "lead_by_3_yes", "lead_by_3_no",
+    "both_halves_u15_yes", "both_halves_u15_no",
     "result_1up_home", "result_1up_away",
     "result_2up_home", "result_2up_away",
+    "dc_1up_1x", "dc_1up_x2", "dc_1up_12",
 ]
 
 # Markets that need goal order (MatchResult.goals). A match without goal order is left
@@ -27,8 +42,11 @@ MARKETS = [
 GOAL_SEQUENCE_MARKETS = frozenset({
     "three_in_a_row_yes", "three_in_a_row_no",
     "lead_by_3_yes", "lead_by_3_no",
+    "both_halves_u15_yes", "both_halves_u15_no",
+    "ht_home_win", "ht_draw", "ht_away_win",
     "result_1up_home", "result_1up_away",
     "result_2up_home", "result_2up_away",
+    "dc_1up_1x", "dc_1up_x2", "dc_1up_12",
 })
 
 
@@ -78,17 +96,20 @@ def calculate_hit_rates(
 
 
 def _usable(matches: list[MatchResult], market: str) -> list[MatchResult]:
-    """Matches that can evaluate this market (goal-order markets need goal order)."""
+    """Matches that can evaluate this market (goal-order markets need goal order; DNB pushes draws)."""
     if market in GOAL_SEQUENCE_MARKETS:
         return [m for m in matches if m.goals is not None]
+    if market in ("dnb_home", "dnb_away"):
+        return [m for m in matches if m.home_goals != m.away_goals]
     return matches
 
 
-# Markets the stats model can evaluate. Others (corners, cards, 1UP) are not covered
-# and only get a score adjustment.
+# Markets the stats model can evaluate.
 STATS_COVERED_MARKETS = frozenset({
-    "result", "double_chance", "over_under_goals", "btts", "three_in_a_row", "lead_by_3",
-    "result_1up", "result_2up",
+    "result", "double_chance", "over_under_goals", "btts",
+    "draw_no_bet", "odd_even", "ht_result", "handicap",
+    "three_in_a_row", "lead_by_3", "both_halves_u15",
+    "result_1up", "result_2up", "double_chance_1up",
 })
 
 
@@ -124,14 +145,57 @@ def hit_rate_key(market_type: str, selection_name: str) -> str | None:
             return "dc_12"
         return None
 
+    if market_type == "double_chance_1up":
+        if "1x" in name_l or "home or draw" in name_l:
+            return "dc_1up_1x"
+        if "x2" in name_l or "draw or away" in name_l:
+            return "dc_1up_x2"
+        if name_l.startswith("12") or "home or away" in name_l:
+            return "dc_1up_12"
+        return None
+
     if market_type == "btts":
-        if name_l in ("yes", "gg"):
+        if name_l in ("yes", "gg", "btts yes"):
             return "btts_yes"
-        if name_l in ("no", "ng"):
+        if name_l in ("no", "ng", "btts no"):
             return "btts_no"
         return None
 
-    if market_type in ("three_in_a_row", "lead_by_3"):
+    if market_type == "draw_no_bet":
+        if name_l in ("1", "home", "home (dnb)", "dnb home"):
+            return "dnb_home"
+        if name_l in ("2", "away", "away (dnb)", "dnb away"):
+            return "dnb_away"
+        return None
+
+    if market_type == "odd_even":
+        if "odd" in name_l:
+            return "odd_even_odd"
+        if "even" in name_l:
+            return "odd_even_even"
+        return None
+
+    if market_type == "ht_result":
+        if name_l in ("1", "home", "ht home", "ht 1"):
+            return "ht_home_win"
+        if name_l in ("x", "draw", "ht draw", "ht x"):
+            return "ht_draw"
+        if name_l in ("2", "away", "ht away", "ht 2"):
+            return "ht_away_win"
+        return None
+
+    if market_type == "handicap":
+        m = re.search(r"(home|away|^1|^2)\s*\(?([+-]\d+)\)?", name_l)
+        if not m:
+            return None
+        side = "home" if m.group(1) in ("home", "1") else "away"
+        val = int(m.group(2))
+        if abs(val) not in (1, 2):
+            return None
+        tag = f"p{val}" if val > 0 else f"m{abs(val)}"
+        return f"hcp_{side}_{tag}"
+
+    if market_type in ("three_in_a_row", "lead_by_3", "both_halves_u15"):
         if name_l in ("yes", "no"):
             return f"{market_type}_{name_l}"
         return None
@@ -283,6 +347,36 @@ def _match_fires(
     if market == "btts_no":
         return m.home_goals == 0 or m.away_goals == 0
 
+    if market in ("dnb_home", "dnb_away"):
+        res_market = "result_home_win" if market == "dnb_home" else "result_away_win"
+        return _result_event(m, res_market, primary_team, secondary_team, context)
+
+    if market == "odd_even_odd":
+        return total % 2 == 1
+
+    if market == "odd_even_even":
+        return total % 2 == 0
+
+    if market in ("ht_home_win", "ht_draw", "ht_away_win"):
+        return _ht_event(m, market, primary_team, secondary_team, context)
+
+    if market.startswith("hcp_"):
+        return _hcp_event(m, market, primary_team, secondary_team, context)
+
+    if market in ("both_halves_u15_yes", "both_halves_u15_no"):
+        fired = _both_halves_u15(m.goals or [])
+        return fired if market.endswith("_yes") else not fired
+
+    if market in ("dc_1up_1x", "dc_1up_x2", "dc_1up_12"):
+        home_1up = _up_event(m, "result_1up_home", primary_team, secondary_team, context)
+        away_1up = _up_event(m, "result_1up_away", primary_team, secondary_team, context)
+        draw = m.home_goals == m.away_goals
+        if market == "dc_1up_1x":
+            return home_1up or draw
+        if market == "dc_1up_x2":
+            return away_1up or draw
+        return home_1up or away_1up
+
     if market.startswith(("result_1up_", "result_2up_")):
         return _up_event(m, market, primary_team, secondary_team, context)
 
@@ -419,3 +513,66 @@ def _side_led_or_won(m: MatchResult, side: str, margin: int) -> bool:
         if diff >= margin:
             return True
     return False
+
+
+def _half_scores(goals: list) -> tuple[int, int, int, int]:
+    """Return (h1, a1, h2, a2). Stoppage time 45+N is stored as 45.0N (< 46)."""
+    h1 = a1 = h2 = a2 = 0
+    for g in goals:
+        if g.minute < 46:
+            if g.side == "home":
+                h1 += 1
+            else:
+                a1 += 1
+        else:
+            if g.side == "home":
+                h2 += 1
+            else:
+                a2 += 1
+    return h1, a1, h2, a2
+
+
+def _both_halves_u15(goals: list) -> bool:
+    h1, a1, h2, a2 = _half_scores(goals)
+    return (h1 + a1) < 2 and (h2 + a2) < 2
+
+
+def _ht_event(m: MatchResult, market: str, primary_team: str, secondary_team: str, context: str) -> bool:
+    h1, a1, _, _ = _half_scores(m.goals or [])
+    if market == "ht_draw":
+        return h1 == a1
+    if context == "h2h":
+        team = primary_team if market == "ht_home_win" else secondary_team
+        side = _side(m, team)
+        if side is None:
+            return False
+        return (h1 > a1) if side == "home" else (a1 > h1)
+    owner = _side(m, primary_team)
+    if owner is None:
+        return False
+    want_win = (market == "ht_home_win") == (context == "home")
+    if h1 == a1:
+        return False
+    owner_won = (h1 > a1) if owner == "home" else (a1 > h1)
+    return owner_won if want_win else not owner_won
+
+
+def _hcp_event(m: MatchResult, market: str, primary_team: str, secondary_team: str, context: str) -> bool:
+    # hcp_home_p1 → home side, +1; hcp_away_m2 → away side, -2
+    parts = market.split("_")
+    fixture_side = parts[1]
+    raw = parts[2]
+    hcp = int(raw[1:]) if raw.startswith("p") else -int(raw[1:])
+    if context == "h2h":
+        team = primary_team if fixture_side == "home" else secondary_team
+        side = _side(m, team)
+    else:
+        owner = _side(m, primary_team)
+        if owner is None:
+            return False
+        side = owner if context == fixture_side else ("away" if owner == "home" else "home")
+    if side is None:
+        return False
+    gf = m.home_goals if side == "home" else m.away_goals
+    ga = m.away_goals if side == "home" else m.home_goals
+    return (gf + hcp) > ga
