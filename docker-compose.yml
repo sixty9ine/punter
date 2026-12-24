@@ -1,0 +1,15 @@
+services:
+  punter:
+    build: .
+    container_name: punter
+    restart: unless-stopped
+    shm_size: "1gb" # Chromium needs >64MB shared memory to avoid crashing
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env
+    environment:
+      HEADLESS: "true"
+      PORT: "8000"
+    volumes:
+      - ./data:/app/data
