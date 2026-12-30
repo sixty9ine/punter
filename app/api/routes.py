@@ -83,10 +83,12 @@ async def curate(body: CurateRequest):
                 )
                 return
 
-            # Time window (slider only): Friday-based, Lagos time.
+            # Time window (slider only): Friday-based, Lagos time (or from today if enabled).
             slider = body.preferences
             if slider is not None and slider.timeframe:
-                start, end, tf_label = timeframe_window(slider.timeframe)
+                start, end, tf_label = timeframe_window(
+                    slider.timeframe, include_today=slider.include_today
+                )
                 fixtures, dropped = apply_time_window(fixtures, start, end)
                 warnings.append(f"{tf_label}: {len(fixtures)} fixtures in window, {dropped} outside it.")
 

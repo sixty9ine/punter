@@ -278,13 +278,17 @@ TIMEFRAMES = ("weekend", "week", "more")
 _WAT = timezone(timedelta(hours=1))
 
 
-def timeframe_window(timeframe: str, now: Optional[datetime] = None) -> tuple[datetime, datetime, str]:
+def timeframe_window(
+    timeframe: str,
+    now: Optional[datetime] = None,
+    include_today: bool = False,
+) -> tuple[datetime, datetime, str]:
     """Return (start_utc, end_utc, label) for a timeframe option.
 
-    Anchor Friday: this weekend's Friday if today is Fri/Sat/Sun, otherwise the next Friday.
-      weekend → Friday 00:00 to Sunday 23:59 (matches before now are dropped)
-      week    → Friday 00:00 to the following Friday 23:59
-      more    → Friday 00:00 to the Friday after next, 23:59 (more than one week)
+      weekend → this/next Friday 00:00 to Sunday 23:59 (or from now if include_today=True)
+      week    → now to 7 days from today, 23:59
+      more    → now to 14 days from today, 23:59
+    Matches that have already kicked off are always dropped.
     """
     if timeframe not in TIMEFRAMES:
         raise ValueError(f"unknown timeframe: {timeframe}")
@@ -292,21 +296,30 @@ def timeframe_window(timeframe: str, now: Optional[datetime] = None) -> tuple[da
     local_now = now.astimezone(_WAT)
     today = local_now.date()
     weekday = today.weekday()  # Mon=0 … Fri=4, Sat=5, Sun=6
-    if weekday >= 4:
-        friday = today - timedelta(days=weekday - 4)
-    else:
-        friday = today + timedelta(days=4 - weekday)
 
-    start_local = datetime.combine(friday, datetime.min.time(), tzinfo=_WAT)
     if timeframe == "weekend":
-        end_day, label = friday + timedelta(days=2), "Weekend (Fri–Sun)"
+        if weekday >= 4:
+            friday = today - timedelta(days=weekday - 4)
+        else:
+            friday = today + timedelta(days=4 - weekday)
+        end_day = friday + timedelta(days=2)
+        if include_today:
+            start_utc = now
+            label = f"Today through {end_day.strftime('%a %d %b')}" if weekday < 4 else "Weekend (Fri–Sun)"
+        else:
+            start_local = datetime.combine(friday, datetime.min.time(), tzinfo=_WAT)
+            start_utc = max(start_local.astimezone(timezone.utc), now)
+            label = "Weekend (Fri–Sun)"
     elif timeframe == "week":
-        end_day, label = friday + timedelta(days=7), "One week (Fri to next Fri)"
+        start_utc = now
+        end_day = today + timedelta(days=7)
+        label = "One week (next 7 days)"
     else:
-        end_day, label = friday + timedelta(days=14), "More than one week (Fri to Fri after next)"
-    end_local = datetime.combine(end_day, datetime.max.time().replace(microsecond=0), tzinfo=_WAT)
+        start_utc = now
+        end_day = today + timedelta(days=14)
+        label = "More than one week (next 14 days)"
 
-    start_utc = max(start_local.astimezone(timezone.utc), now)
+    end_local = datetime.combine(end_day, datetime.max.time().replace(microsecond=0), tzinfo=_WAT)
     return start_utc, end_local.astimezone(timezone.utc), label
 
 

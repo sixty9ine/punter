@@ -170,11 +170,15 @@
               <span class="field-label">Timeframe</span>
               <select id="timeframe-select" class="select-input">
                 <option value="weekend" selected>Weekend (Fri–Sun)</option>
-                <option value="week">One week (Fri to next Fri)</option>
-                <option value="more">More than one week</option>
+                <option value="week">One week (next 7 days)</option>
+                <option value="more">More than one week (next 14 days)</option>
               </select>
             </label>
             <p class="field-hint" id="window-note"></p>
+            <label class="inline-check">
+              <input type="checkbox" id="include-today">
+              <span>Include matches from today</span>
+            </label>
             <label class="inline-check">
               <input type="checkbox" id="include-cups">
               <span>Include cup fixtures (FA Cup, Copa del Rey, etc.)</span>

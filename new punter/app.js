@@ -79,6 +79,7 @@ const state = {
   minLegOdds: 1.05,
   maxLegOdds: 4.5,
   timeframe: 'weekend',
+  includeToday: false,
   includeCups: false,
   leagues: new Set(DEFAULT_LEAGUES),
   preferredMarkets: [],
@@ -118,6 +119,7 @@ const riskStyleSel       = document.getElementById('risk-style');
 const minLegOddsInput    = document.getElementById('min-leg-odds');
 const maxLegOddsInput    = document.getElementById('max-leg-odds');
 const timeframeSel       = document.getElementById('timeframe-select');
+const includeTodayChk    = document.getElementById('include-today');
 const includeCupsChk     = document.getElementById('include-cups');
 const windowNote         = document.getElementById('window-note');
 
@@ -257,6 +259,7 @@ function syncRuleInputs() {
   minLegOddsInput.value = state.minLegOdds;
   maxLegOddsInput.value = state.maxLegOdds ?? '';
   timeframeSel.value = state.timeframe;
+  includeTodayChk.checked = state.includeToday;
   includeCupsChk.checked = state.includeCups;
   renderWindowNote();
 }
@@ -306,19 +309,27 @@ timeframeSel.addEventListener('change', () => {
   state.timeframe = timeframeSel.value;
   renderWindowNote();
 });
+includeTodayChk.addEventListener('change', () => {
+  state.includeToday = includeTodayChk.checked;
+  renderWindowNote();
+});
 includeCupsChk.addEventListener('change', () => {
   state.includeCups = includeCupsChk.checked;
 });
 
-function timeframeWindow(tf, now = new Date()) {
+function timeframeWindow(tf, now = new Date(), includeToday = state.includeToday) {
   const WAT_MS = 3600e3, DAY_MS = 864e5;
   const wat = new Date(now.getTime() + WAT_MS);
   const isoWd = (wat.getUTCDay() + 6) % 7;
   const today = Date.UTC(wat.getUTCFullYear(), wat.getUTCMonth(), wat.getUTCDate());
-  const friday = isoWd >= 4 ? today - (isoWd - 4) * DAY_MS : today + (4 - isoWd) * DAY_MS;
-  const start = new Date(Math.max(friday - WAT_MS, now.getTime()));
-  const end = new Date(friday + (TIMEFRAME_DAYS[tf] + 1) * DAY_MS - WAT_MS - 1000);
-  return { start, end };
+  if (tf === 'weekend') {
+    const friday = isoWd >= 4 ? today - (isoWd - 4) * DAY_MS : today + (4 - isoWd) * DAY_MS;
+    const start = includeToday ? now : new Date(Math.max(friday - WAT_MS, now.getTime()));
+    const end = new Date(friday + (TIMEFRAME_DAYS.weekend + 1) * DAY_MS - WAT_MS - 1000);
+    return { start, end };
+  }
+  const end = new Date(today + (TIMEFRAME_DAYS[tf] + 1) * DAY_MS - WAT_MS - 1000);
+  return { start: now, end };
 }
 
 function renderWindowNote() {
@@ -529,6 +540,7 @@ function buildPayload() {
     leagues: state.leagues.size ? [...state.leagues] : null,
     include_cups: state.includeCups,
     timeframe: state.timeframe,
+    include_today: state.includeToday,
   };
 }
 
@@ -1052,6 +1064,7 @@ resetBtn.addEventListener('click', () => {
   state.minLegOdds = 1.05;
   state.maxLegOdds = 4.5;
   state.timeframe = 'weekend';
+  state.includeToday = false;
   state.includeCups = false;
   state.leagues = new Set(DEFAULT_LEAGUES);
   state.preferredMarkets = [];

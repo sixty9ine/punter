@@ -40,6 +40,8 @@ class StructuredPreferences(BaseModel):
     include_cups: bool = False
     # Ticket window. None = no time limit.
     timeframe: Optional[Literal["weekend", "week", "more"]] = None
+    # Start the timeframe window from today/now instead of waiting until Friday.
+    include_today: bool = False
 
     @model_validator(mode="after")
     def _check(self) -> "StructuredPreferences":
